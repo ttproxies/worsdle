@@ -1,6 +1,5 @@
 use iced::{
-    {Fill, Element},
-    widget::{column, container, container::success, row},
+    Element, Fill, widget::{Text, column, container::{self, Container, success}, grid, row, text},
 };
 
 // View logic
@@ -24,12 +23,19 @@ impl Counter {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        container(column!["Top", row!["Left", "Right"].spacing(10), "Bottom"].spacing(10))
-            .padding(10)
-            .style(success)
-            .center_x(Fill)
-            .center_y(Fill)
-            .into()
+        Container::new(
+            grid(vec![
+                Element::new(text("text").style(text::danger)),
+                Element::new(text("text").style(text::danger)),
+                Element::new(text("text").style(text::danger)),
+                Element::new(text("text").style(text::danger)),
+            ])
+            .width(200)
+            .columns(2),
+        )
+        .style(container::rounded_box)
+        .center(Fill)
+        .into()
     }
 }
 
