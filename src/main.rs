@@ -1,4 +1,7 @@
-use iced::widget::{Column, button, column, text};
+use iced::{
+    {Fill, Element},
+    widget::{column, container, container::success, row},
+};
 
 // View logic
 fn main() -> iced::Result {
@@ -20,17 +23,18 @@ impl Counter {
         };
     }
 
-    fn view(&self) -> Column<Message> {
-        column![
-            button("+").on_press(Message::Increment),
-            text(self.count).size(50),
-            button("-").on_press(Message::Decrement),
-        ]
+    fn view(&self) -> Element<'_, Message> {
+        container(column!["Top", row!["Left", "Right"].spacing(10), "Bottom"].spacing(10))
+            .padding(10)
+            .style(success)
+            .center_x(Fill)
+            .center_y(Fill)
+            .into()
     }
 }
 
 // Message logic
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 enum Message {
     Increment,
     Decrement,
