@@ -2,9 +2,7 @@ const GUESS_LETTERS: usize = 5;
 const GUESSES: usize = 6;
 
 use iced::{
-    Element, Fill, Theme,
-    alignment::Horizontal,
-    widget::{
+    Element, Fill, Subscription, Theme, alignment::Horizontal, keyboard::{self, key}, widget::{
         column,
         container::{self, Container},
         grid, text,
@@ -12,26 +10,30 @@ use iced::{
 };
 
 fn main() -> iced::Result {
-    iced::application(Counter::default, Counter::update, Counter::view)
-        .theme(Counter::theme)
+    iced::application(Guess::default, Guess::update, Guess::view)
+        .theme(Guess::theme)
+        .subscription(Guess::subscription)
         .run()
 }
 
 // State logic
 #[derive(Default)]
-struct Counter {
-    count: i64,
+struct Guess {
+    current_guess: String,
+    previous_guesses: Vec<String>
 }
 
 // Logic affecting the state
-impl Counter {
-
+impl Guess {
     // Update logic
     fn update(&mut self, message: Message) {
-        self.count += match message {
-            Message::Decrement => -1, // or curly braces then statements
-            Message::Increment => 1,
-        };
+        match message {
+            Message::KeyboardEvent(event) => {
+                if let keyboard::Event::KeyPressed { key, .. } = event {
+                    
+                } 
+            }
+        }
     }
 
     // View logic
@@ -60,23 +62,23 @@ impl Counter {
             .center(Fill), // Can't use width here cus of this
         )
         // .explain(Color {
-        //     r: 10.0,
-        //     g: 10.0,
-        //     b: 10.0,
-        //     a: 0.9,
+        //     color!(10, 10, 128)
         // })
     }
 
     fn theme(&self) -> Theme {
         Theme::CatppuccinFrappe
     }
+
+    fn subscription(&self) -> Subscription<Message> {
+        keyboard::listen().map(|event| Message::KeyboardEvent(event))
+    }
 }
 
 // Message logic
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 enum Message {
-    Increment,
-    Decrement,
+    KeyboardEvent(keyboard::Event)
 }
 
 #[cfg(test)]
