@@ -1,5 +1,12 @@
+const GUESS_LETTERS: usize = 5;
+const GUESSES: usize = 6;
+
 use iced::{
-    Element, Fill, widget::{Text, column, container::{self, Container, success}, grid, row, text},
+    Color, Element, Fill, Length::Shrink, border::color, widget::{
+        Text, column,
+        container::{self, Container, success},
+        grid, row, text,
+    },
 };
 
 // View logic
@@ -23,19 +30,24 @@ impl Counter {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        Container::new(
-            grid(vec![
-                Element::new(text("text").style(text::danger)),
-                Element::new(text("text").style(text::danger)),
-                Element::new(text("text").style(text::danger)),
-                Element::new(text("text").style(text::danger)),
-            ])
-            .width(200)
-            .columns(2),
+        let mut grid_cells = Vec::<Element<Message>>::with_capacity(GUESS_LETTERS * GUESSES);
+        grid_cells.resize_with(GUESS_LETTERS * GUESSES, || {
+            Element::new(
+                Container::new(text("hi").size(30))
+                    .style(container::rounded_box)
+                    .padding(10),
+            )
+        });
+
+        <Container<'_, Message> as Into<Element<'_, Message>>>::into(Container::new(
+            grid(grid_cells)
+                .columns(GUESS_LETTERS)
+                .spacing(10),
         )
-        .style(container::rounded_box)
-        .center(Fill)
-        .into()
+        .max_width(600)
+        .style(container::bordered_box)
+        .center(Fill))
+        .explain(Color {r: 255.0, g: 0.0, b: 128.0, a: 0.5})
     }
 }
 
