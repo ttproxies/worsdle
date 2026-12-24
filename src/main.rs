@@ -33,21 +33,23 @@ impl Counter {
         let mut grid_cells = Vec::<Element<Message>>::with_capacity(GUESS_LETTERS * GUESSES);
         grid_cells.resize_with(GUESS_LETTERS * GUESSES, || {
             Element::new(
-                Container::new(text("hi").size(30))
+                Container::new(text("hi").size(40))
                     .style(container::rounded_box)
-                    .padding(10),
+                    .center(Fill)
+                    .padding(10)
             )
         });
 
         <Container<'_, Message> as Into<Element<'_, Message>>>::into(Container::new(
+            
             grid(grid_cells)
                 .columns(GUESS_LETTERS)
-                .spacing(10),
+                .spacing(10)
+                .width(600)
         )
-        .max_width(600)
         .style(container::bordered_box)
         .center(Fill))
-        .explain(Color {r: 255.0, g: 0.0, b: 128.0, a: 0.5})
+        .explain(Color {r: 10.0, g: 10.0, b: 10.0, a: 0.9})
     }
 }
 
