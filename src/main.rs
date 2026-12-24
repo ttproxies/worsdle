@@ -2,16 +2,19 @@ const GUESS_LETTERS: usize = 5;
 const GUESSES: usize = 6;
 
 use iced::{
-    Alignment, Color, Element, Fill, Length::Shrink, alignment::Horizontal, border::color, widget::{
-        Column, Text, column,
-        container::{self, Container, success},
-        grid, row, text,
+    Element, Fill, Theme,
+    alignment::Horizontal,
+    widget::{
+        column,
+        container::{self, Container},
+        grid, text,
     },
 };
 
-// View logic
 fn main() -> iced::Result {
-    iced::run(Counter::update, Counter::view)
+    iced::application(Counter::default, Counter::update, Counter::view)
+        .theme(Counter::theme)
+        .run()
 }
 
 // State logic
@@ -20,8 +23,10 @@ struct Counter {
     count: i64,
 }
 
-// Update logic
+// Logic affecting the state
 impl Counter {
+
+    // Update logic
     fn update(&mut self, message: Message) {
         self.count += match message {
             Message::Decrement => -1, // or curly braces then statements
@@ -29,6 +34,7 @@ impl Counter {
         };
     }
 
+    // View logic
     fn view(&self) -> Element<'_, Message> {
         let mut grid_cells = Vec::<Element<Message>>::with_capacity(GUESS_LETTERS * GUESSES);
         grid_cells.resize_with(GUESS_LETTERS * GUESSES, || {
@@ -48,10 +54,10 @@ impl Counter {
                 ]
                 .align_x(Horizontal::Center)
                 .spacing(30)
-                .width(600)
+                .width(600),
             )
             .style(container::bordered_box)
-            .center(Fill), // Can't use width here cus of this 
+            .center(Fill), // Can't use width here cus of this
         )
         // .explain(Color {
         //     r: 10.0,
@@ -59,6 +65,10 @@ impl Counter {
         //     b: 10.0,
         //     a: 0.9,
         // })
+    }
+
+    fn theme(&self) -> Theme {
+        Theme::Dark
     }
 }
 
