@@ -32,13 +32,14 @@ impl Counter {
     fn view(&self) -> Element<'_, Message> {
         let mut grid_cells = Vec::<Element<Message>>::with_capacity(GUESS_LETTERS * GUESSES);
         grid_cells.resize_with(GUESS_LETTERS * GUESSES, || {
-            Container::new(text("hi").size(40))
-                .style(container::warning)
+            Container::new(text("").size(40))
+                .style(container::dark)
                 .center(Fill)
                 .padding(10)
                 .into()
         });
 
+        // Must specify path for explain
         <Container<'_, Message> as Into<Element<'_, Message>>>::into(
             Container::new(
                 column![
@@ -50,7 +51,7 @@ impl Counter {
                 .width(600)
             )
             .style(container::bordered_box)
-            .center(Fill), // Can't use width here cus of this
+            .center(Fill), // Can't use width here cus of this 
         )
         // .explain(Color {
         //     r: 10.0,
