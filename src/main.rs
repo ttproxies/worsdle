@@ -2,8 +2,8 @@ const GUESS_LETTERS: usize = 5;
 const GUESSES: usize = 6;
 
 use iced::{
-    Color, Element, Fill, Length::Shrink, border::color, widget::{
-        Text, column,
+    Alignment, Color, Element, Fill, Length::Shrink, alignment::Horizontal, border::color, widget::{
+        Column, Text, column,
         container::{self, Container, success},
         grid, row, text,
     },
@@ -32,24 +32,32 @@ impl Counter {
     fn view(&self) -> Element<'_, Message> {
         let mut grid_cells = Vec::<Element<Message>>::with_capacity(GUESS_LETTERS * GUESSES);
         grid_cells.resize_with(GUESS_LETTERS * GUESSES, || {
-            Element::new(
-                Container::new(text("hi").size(40))
-                    .style(container::rounded_box)
-                    .center(Fill)
-                    .padding(10)
-            )
+            Container::new(text("hi").size(40))
+                .style(container::warning)
+                .center(Fill)
+                .padding(10)
+                .into()
         });
 
-        <Container<'_, Message> as Into<Element<'_, Message>>>::into(Container::new(
-            
-            grid(grid_cells)
-                .columns(GUESS_LETTERS)
-                .spacing(10)
+        <Container<'_, Message> as Into<Element<'_, Message>>>::into(
+            Container::new(
+                column![
+                    text("worsdle").size(75), // Could use width and then center, that'd basically be analogous to text-align center if it weren't block-level
+                    grid(grid_cells).columns(GUESS_LETTERS).spacing(10)
+                ]
+                .align_x(Horizontal::Center)
+                .spacing(30)
                 .width(600)
+            )
+            .style(container::bordered_box)
+            .center(Fill), // Can't use width here cus of this
         )
-        .style(container::bordered_box)
-        .center(Fill))
-        .explain(Color {r: 10.0, g: 10.0, b: 10.0, a: 0.9})
+        // .explain(Color {
+        //     r: 10.0,
+        //     g: 10.0,
+        //     b: 10.0,
+        //     a: 0.9,
+        // })
     }
 }
 
