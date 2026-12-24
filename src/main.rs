@@ -68,7 +68,7 @@ impl Counter {
     }
 
     fn theme(&self) -> Theme {
-        Theme::Dark
+        Theme::CatppuccinFrappe
     }
 }
 
