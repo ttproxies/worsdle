@@ -24,8 +24,6 @@ pub enum Message {
     Notification,
 }
 
-pub enum KeyStringError {}
-
 // Logic affecting the state
 impl Guess {
     // Update logic
@@ -41,8 +39,10 @@ impl Guess {
         match key {
             Key::Character(key_str) => {
                 if let Some(letter) = is_key_str_valid(key_str.to_string()) {
-                    if self.current_guess.len() >= 5 { return }
-                    
+                    if self.current_guess.len() >= 5 {
+                        return;
+                    }
+
                     self.current_guess.push(letter.to_ascii_lowercase());
                     println!("{}", &self.current_guess);
                 }
@@ -50,7 +50,13 @@ impl Guess {
 
             Key::Named(name) => {
                 if let Named::Backspace = name {
+                    if self.current_guess.len() == 0 {
+                        return;
+                    }
+
+                    self.current_guess.pop();
                 } else if let Named::Enter = name {
+                    
                 }
             }
 
