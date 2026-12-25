@@ -56,7 +56,12 @@ impl Guess {
 
                     self.current_guess.pop();
                 } else if let Named::Enter = name {
-                    
+                    if !is_guess_valid(&self.current_guess) {
+                        return;
+                    }
+
+                    self.previous_guesses.push(self.current_guess.clone());
+                    self.current_guess.clear()
                 }
             }
 
@@ -128,6 +133,14 @@ fn is_key_str_valid(key_str: String) -> Option<char> {
     }
 
     Some(letter)
+}
+
+fn is_guess_valid(guess: &str) -> bool {
+    if guess.len() != 5 {
+        return false
+    }
+
+    true
 }
 
 #[cfg(test)]
