@@ -63,6 +63,11 @@ impl Guess {
             }
         }
 
+        for letter in self.current_guess.chars() {
+            grid_cells.push(create_grid_cell(letter));
+        }
+
+
         grid_cells.resize_with(GUESS_LETTERS * GUESSES, || create_grid_cell(' '));
 
         // Must specify path for explain
@@ -94,8 +99,8 @@ impl Guess {
 }
 
 // Creates a new grid cell with the given letter.
-pub fn create_grid_cell(content: char) -> Element<'static, Message> {
-    Container::new(text("").size(40))
+pub fn create_grid_cell(letter: char) -> Element<'static, Message> {
+    Container::new(text!("{letter}").size(40))
         .style(container::dark)
         .center(Fill)
         .padding(10)
