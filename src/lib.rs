@@ -1,7 +1,7 @@
 use iced::{
     Element, Fill, Subscription, Theme,
     alignment::Horizontal,
-    keyboard,
+    keyboard::{self, Key, key::Named},
     widget::{
         column,
         container::{self, Container},
@@ -24,6 +24,8 @@ pub enum Message {
     Notification,
 }
 
+pub enum KeyStringError {}
+
 // Logic affecting the state
 impl Guess {
     // Update logic
@@ -36,22 +38,24 @@ impl Guess {
             return;
         };
 
-        let keyboard::Key::Character(key_str) = key else {
-            return;
+        match key {
+            Key::Character(key_str) => {
+                if let Some(letter) = is_key_str_valid(key_str.to_string()) {
+                    if self.current_guess.len() >= 5 { return }
+                    
+                    self.current_guess.push(letter.to_ascii_lowercase());
+                    println!("{}", &self.current_guess);
+                }
+            }
+
+            Key::Named(name) => {
+                if let Named::Backspace = name {
+                } else if let Named::Enter = name {
+                }
+            }
+
+            Key::Unidentified => (),
         };
-
-        if key_str.len() != 1 {
-            return;
-        }
-
-        let Some(letter) = &key_str.chars().nth(0) else {
-            return;
-        };
-
-        if letter.is_ascii_alphabetic() {
-            self.current_guess.push(letter.to_ascii_lowercase());
-            println!("{}", &self.current_guess);
-        }
     }
 
     // View logic
@@ -66,7 +70,6 @@ impl Guess {
         for letter in self.current_guess.chars() {
             grid_cells.push(create_grid_cell(letter));
         }
-
 
         grid_cells.resize_with(GUESS_LETTERS * GUESSES, || create_grid_cell(' '));
 
@@ -105,6 +108,20 @@ pub fn create_grid_cell(letter: char) -> Element<'static, Message> {
         .center(Fill)
         .padding(10)
         .into()
+}
+
+fn is_key_str_valid(key_str: String) -> Option<char> {
+    if key_str.len() != 1 {
+        return None;
+    }
+    let Some(letter) = key_str.chars().nth(0) else {
+        return None;
+    };
+    if !letter.is_ascii_alphabetic() {
+        return None;
+    }
+
+    Some(letter)
 }
 
 #[cfg(test)]
