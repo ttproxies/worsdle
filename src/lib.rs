@@ -104,7 +104,7 @@ impl Guess {
     }
 
     pub fn theme(&self) -> Theme {
-        Theme::CatppuccinFrappe
+        Theme::Light
     }
 
     pub fn subscription(&self) -> Subscription<Message> {

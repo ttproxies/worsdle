@@ -7,6 +7,3 @@ fn main() -> iced::Result {
         .subscription(Guess::subscription)
         .run()
 }
-
-
-
