@@ -2,7 +2,10 @@ const GUESS_LETTERS: usize = 5;
 const GUESSES: usize = 6;
 
 use iced::{
-    Element, Fill, Subscription, Theme, alignment::Horizontal, keyboard::{self, key}, widget::{
+    Element, Fill, Subscription, Theme,
+    alignment::Horizontal,
+    keyboard,
+    widget::{
         column,
         container::{self, Container},
         grid, text,
@@ -20,19 +23,36 @@ fn main() -> iced::Result {
 #[derive(Default)]
 struct Guess {
     current_guess: String,
-    previous_guesses: Vec<String>
+    previous_guesses: Vec<String>,
 }
 
 // Logic affecting the state
 impl Guess {
     // Update logic
     fn update(&mut self, message: Message) {
-        match message {
-            Message::KeyboardEvent(event) => {
-                if let keyboard::Event::KeyPressed { key, .. } = event {
-                    
-                } 
-            }
+        let Message::Keyboard(event) = message else {
+            return;
+        };
+
+        let keyboard::Event::KeyPressed { key, .. } = event else {
+            return;
+        };
+
+        let keyboard::Key::Character(key_str) = key else {
+            return;
+        };
+
+        if key_str.len() != 1 {
+            return;
+        }
+        
+        let Some(letter) = key_str.chars().nth(0) else {
+            return;
+        };
+
+        if letter.is_ascii_alphabetic() {
+            self.current_guess.push(letter.to_ascii_lowercase());
+            println!("{}", &self.current_guess);
         }
     }
 
@@ -71,14 +91,15 @@ impl Guess {
     }
 
     fn subscription(&self) -> Subscription<Message> {
-        keyboard::listen().map(|event| Message::KeyboardEvent(event))
+        keyboard::listen().map(|event| Message::Keyboard(event))
     }
 }
 
 // Message logic
 #[derive(Debug, Clone)]
 enum Message {
-    KeyboardEvent(keyboard::Event)
+    Keyboard(keyboard::Event),
+    Notification,
 }
 
 #[cfg(test)]
