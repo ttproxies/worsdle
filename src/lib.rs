@@ -1,3 +1,5 @@
+use std::iter::Zip;
+
 use iced::{
     Element, Fill, Subscription, Theme,
     alignment::Horizontal,
@@ -17,7 +19,7 @@ const TEST_CORRECT_WORD: &str = "queer";
 #[derive(Default)]
 pub struct Guess {
     pub current_guess: String,
-    pub previous_guesses: Vec<String>,
+    pub previous_guesses: Vec<_>,
 }
 
 #[derive(Debug, Clone)]
@@ -26,8 +28,8 @@ pub enum Message {
     Notification,
 }
 
-#[derive(Debug, Clone, Copy)]
-enum GuessLetterCorrectness {
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum LetterCorrectness {
     LetterExact,
     LetterContains,
     LetterBlank,
@@ -45,18 +47,18 @@ impl Guess {
     // Update logic
     pub fn update(&mut self, message: Message) {
         let Message::Keyboard(event) = message else {
-            return
+            return;
         };
 
         let keyboard::Event::KeyPressed { key, .. } = event else {
-            return
+            return;
         };
 
         match key {
             Key::Character(key_str) => {
                 if let Ok(letter) = validate_key_str(key_str.to_string()) {
                     if self.current_guess.len() >= GUESS_LETTERS {
-                        return
+                        return;
                     }
 
                     self.current_guess.push(letter.to_ascii_lowercase());
@@ -67,17 +69,21 @@ impl Guess {
             Key::Named(name) => {
                 if let Named::Backspace = name {
                     if self.current_guess.len() == 0 {
-                        return
+                        return;
                     }
 
                     self.current_guess.pop();
                 } else if let Named::Enter = name {
                     if !is_guess_valid(&self.current_guess) {
-                        return
+                        return;
                     }
 
-                    self.previous_guesses.push(self.current_guess.clone());
-                    self.current_guess.clear()
+                    if let Ok(guess_correction) = correct_guess(&self.current_guess) {
+                        self.previous_guesses.push(
+                            zip_guess_with_correction(&self.current_guess, guess_correction)
+                        );
+                        self.current_guess.clear();
+                    }
                 }
             }
 
@@ -160,8 +166,8 @@ fn is_guess_valid(guess: &String) -> bool {
     true
 }
 
-fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTERS], LetterError> {
-    let mut correction = [GuessLetterCorrectness::LetterBlank; GUESS_LETTERS];
+fn correct_guess(guess: &String) -> Result<[LetterCorrectness; GUESS_LETTERS], LetterError> {
+    let mut correction = [LetterCorrectness::LetterBlank; GUESS_LETTERS];
 
     let mut remaining_letters = TEST_CORRECT_WORD.chars().collect::<Vec<char>>();
 
@@ -169,7 +175,7 @@ fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTER
     for i in 0..GUESS_LETTERS {
         let current_letter = guess.chars().nth(i).ok_or(LetterError::MissingLetterErr)?;
         if guess.chars().nth(i) == TEST_CORRECT_WORD.chars().nth(i) {
-            correction[i] = GuessLetterCorrectness::LetterExact;
+            correction[i] = LetterCorrectness::LetterExact;
             remaining_letters.remove(
                 remaining_letters
                     .iter()
@@ -177,7 +183,7 @@ fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTER
                     .unwrap(),
             );
         } else if remaining_letters.contains(&current_letter) {
-            correction[i] = GuessLetterCorrectness::LetterContains;
+            correction[i] = LetterCorrectness::LetterContains;
             remaining_letters.remove(
                 remaining_letters
                     .iter()
@@ -189,6 +195,13 @@ fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTER
 
     println!("{correction:?}");
     Ok(correction)
+}
+
+fn zip_guess_with_correction(
+    guess: &String,
+    correction: [LetterCorrectness; GUESS_LETTERS],
+) -> Vec<(char, LetterCorrectness)> {
+    guess.clone().chars().zip(correction).collect()
 }
 
 #[cfg(test)]
@@ -203,7 +216,7 @@ mod tests {
             Err(LetterError::InvalidLetterLengthErr)
         );
 
-        let key_str = String::from("á");
+        let key_str = String::from("-");
         assert_eq!(
             validate_key_str(key_str),
             Err(LetterError::NonAsciiLetterErr)
@@ -220,5 +233,53 @@ mod tests {
 
         let guess = String::from("guess");
         assert!(is_guess_valid(&guess));
+    }
+
+    #[test]
+    fn test_correct_guess() {
+        let guess = String::from("queer");
+        assert_eq!(
+            correct_guess(&guess),
+            Ok([LetterCorrectness::LetterExact; 5])
+        );
+
+        let guess = String::from("sweet");
+        assert_eq!(
+            correct_guess(&guess),
+            Ok([
+                LetterCorrectness::LetterBlank,
+                LetterCorrectness::LetterBlank,
+                LetterCorrectness::LetterExact,
+                LetterCorrectness::LetterExact,
+                LetterCorrectness::LetterBlank
+            ])
+        );
+
+        let guess = String::from("eerie");
+        assert_eq!(
+            correct_guess(&guess),
+            Ok([
+                LetterCorrectness::LetterContains,
+                LetterCorrectness::LetterContains,
+                LetterCorrectness::LetterContains,
+                LetterCorrectness::LetterBlank,
+                LetterCorrectness::LetterBlank
+            ])
+        );
+
+        let guess = String::from("erere");
+        assert_eq!(
+            correct_guess(&guess),
+            Ok([
+                LetterCorrectness::LetterContains,
+                LetterCorrectness::LetterContains,
+                LetterCorrectness::LetterExact,
+                LetterCorrectness::LetterBlank,
+                LetterCorrectness::LetterBlank
+            ])
+        );
+
+        let guess = String::from("easd");
+        assert_eq!(correct_guess(&guess), Err(LetterError::MissingLetterErr));
     }
 }
