@@ -30,10 +30,10 @@ pub enum Message {
 enum GuessLetterCorrectness {
     LetterExact,
     LetterContains,
-    LetterBlank
+    LetterBlank,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 enum LetterError {
     InvalidLetterLengthErr,
     NonAsciiLetterErr,
@@ -45,18 +45,18 @@ impl Guess {
     // Update logic
     pub fn update(&mut self, message: Message) {
         let Message::Keyboard(event) = message else {
-            return;
+            return
         };
 
         let keyboard::Event::KeyPressed { key, .. } = event else {
-            return;
+            return
         };
 
         match key {
             Key::Character(key_str) => {
                 if let Ok(letter) = validate_key_str(key_str.to_string()) {
                     if self.current_guess.len() >= GUESS_LETTERS {
-                        return;
+                        return
                     }
 
                     self.current_guess.push(letter.to_ascii_lowercase());
@@ -67,13 +67,13 @@ impl Guess {
             Key::Named(name) => {
                 if let Named::Backspace = name {
                     if self.current_guess.len() == 0 {
-                        return;
+                        return
                     }
 
                     self.current_guess.pop();
                 } else if let Named::Enter = name {
                     if !is_guess_valid(&self.current_guess) {
-                        return;
+                        return
                     }
 
                     self.previous_guesses.push(self.current_guess.clone());
@@ -138,37 +138,57 @@ pub fn create_grid_cell(letter: char) -> Element<'static, Message> {
 }
 
 fn validate_key_str(key_str: String) -> Result<char, LetterError> {
-    if key_str.len() != 1 { return Err(LetterError::InvalidLetterLengthErr); }
-    let letter = key_str.chars().nth(0).ok_or(LetterError::MissingLetterErr)?;
-    if !letter.is_ascii_alphabetic() { return Err(LetterError::NonAsciiLetterErr); }
+    if key_str.len() != 1 {
+        return Err(LetterError::InvalidLetterLengthErr);
+    }
+    let letter = key_str
+        .chars()
+        .nth(0)
+        .ok_or(LetterError::MissingLetterErr)?;
+    if !letter.is_ascii_alphabetic() {
+        return Err(LetterError::NonAsciiLetterErr);
+    }
 
     Ok(letter)
 }
 
 fn is_guess_valid(guess: &String) -> bool {
     if guess.len() != GUESS_LETTERS {
-        return false
+        return false;
     }
 
     true
 }
 
-fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTERS], > {
+fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTERS], LetterError> {
     let mut correction = [GuessLetterCorrectness::LetterBlank; GUESS_LETTERS];
 
     let mut remaining_letters = TEST_CORRECT_WORD.chars().collect::<Vec<char>>();
 
     // Check for exact matches and exclude them from further checks
     for i in 0..GUESS_LETTERS {
+        let current_letter = guess.chars().nth(i).ok_or(LetterError::MissingLetterErr)?;
         if guess.chars().nth(i) == TEST_CORRECT_WORD.chars().nth(i) {
             correction[i] = GuessLetterCorrectness::LetterExact;
-            remaining_letters.remove(i);
-        } else if remaining_letters.contains(&guess.chars().nth(i)?) {
-            
+            remaining_letters.remove(
+                remaining_letters
+                    .iter()
+                    .position(|t| *t == current_letter)
+                    .unwrap(),
+            );
+        } else if remaining_letters.contains(&current_letter) {
+            correction[i] = GuessLetterCorrectness::LetterContains;
+            remaining_letters.remove(
+                remaining_letters
+                    .iter()
+                    .position(|t| *t == current_letter)
+                    .unwrap(),
+            );
         }
     }
 
-    correction
+    println!("{correction:?}");
+    Ok(correction)
 }
 
 #[cfg(test)]
@@ -178,13 +198,19 @@ mod tests {
     #[test]
     fn test_validate_key_str() {
         let key_str = String::from("as");
-        assert_eq!(validate_key_str(key_str), Option::None);
+        assert_eq!(
+            validate_key_str(key_str),
+            Err(LetterError::InvalidLetterLengthErr)
+        );
 
         let key_str = String::from("á");
-        assert_eq!(validate_key_str(key_str), Option::None);
+        assert_eq!(
+            validate_key_str(key_str),
+            Err(LetterError::NonAsciiLetterErr)
+        );
 
         let key_str = String::from("a");
-        assert_ne!(validate_key_str(key_str), Option::None);
+        assert_eq!(validate_key_str(key_str), Ok('a'));
     }
 
     #[test]
