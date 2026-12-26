@@ -12,6 +12,8 @@ use iced::{
 pub const GUESS_LETTERS: usize = 5;
 pub const GUESSES: usize = 6;
 
+const TEST_CORRECT_WORD: &str = "queer";
+
 #[derive(Default)]
 pub struct Guess {
     pub current_guess: String,
@@ -22,6 +24,20 @@ pub struct Guess {
 pub enum Message {
     Keyboard(keyboard::Event),
     Notification,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum GuessLetterCorrectness {
+    LetterExact,
+    LetterContains,
+    LetterBlank
+}
+
+#[derive(Debug)]
+enum LetterError {
+    InvalidLetterLengthErr,
+    NonAsciiLetterErr,
+    MissingLetterErr,
 }
 
 // Logic affecting the state
@@ -38,8 +54,8 @@ impl Guess {
 
         match key {
             Key::Character(key_str) => {
-                if let Some(letter) = is_key_str_valid(key_str.to_string()) {
-                    if self.current_guess.len() >= 5 {
+                if let Ok(letter) = validate_key_str(key_str.to_string()) {
+                    if self.current_guess.len() >= GUESS_LETTERS {
                         return;
                     }
 
@@ -121,29 +137,62 @@ pub fn create_grid_cell(letter: char) -> Element<'static, Message> {
         .into()
 }
 
-fn is_key_str_valid(key_str: String) -> Option<char> {
-    if key_str.len() != 1 {
-        return None;
-    }
-    let Some(letter) = key_str.chars().nth(0) else {
-        return None;
-    };
-    if !letter.is_ascii_alphabetic() {
-        return None;
-    }
+fn validate_key_str(key_str: String) -> Result<char, LetterError> {
+    if key_str.len() != 1 { return Err(LetterError::InvalidLetterLengthErr); }
+    let letter = key_str.chars().nth(0).ok_or(LetterError::MissingLetterErr)?;
+    if !letter.is_ascii_alphabetic() { return Err(LetterError::NonAsciiLetterErr); }
 
-    Some(letter)
+    Ok(letter)
 }
 
-fn is_guess_valid(guess: &str) -> bool {
-    if guess.len() != 5 {
+fn is_guess_valid(guess: &String) -> bool {
+    if guess.len() != GUESS_LETTERS {
         return false
     }
 
     true
 }
 
+fn correct_guess(guess: &String) -> Result<[GuessLetterCorrectness; GUESS_LETTERS], > {
+    let mut correction = [GuessLetterCorrectness::LetterBlank; GUESS_LETTERS];
+
+    let mut remaining_letters = TEST_CORRECT_WORD.chars().collect::<Vec<char>>();
+
+    // Check for exact matches and exclude them from further checks
+    for i in 0..GUESS_LETTERS {
+        if guess.chars().nth(i) == TEST_CORRECT_WORD.chars().nth(i) {
+            correction[i] = GuessLetterCorrectness::LetterExact;
+            remaining_letters.remove(i);
+        } else if remaining_letters.contains(&guess.chars().nth(i)?) {
+            
+        }
+    }
+
+    correction
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_validate_key_str() {
+        let key_str = String::from("as");
+        assert_eq!(validate_key_str(key_str), Option::None);
+
+        let key_str = String::from("á");
+        assert_eq!(validate_key_str(key_str), Option::None);
+
+        let key_str = String::from("a");
+        assert_ne!(validate_key_str(key_str), Option::None);
+    }
+
+    #[test]
+    fn test_is_guess_valid() {
+        let guess = String::from("very");
+        assert!(!is_guess_valid(&guess));
+
+        let guess = String::from("guess");
+        assert!(is_guess_valid(&guess));
+    }
 }
