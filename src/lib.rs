@@ -1,5 +1,3 @@
-use std::iter::Zip;
-
 use iced::{
     Element, Fill, Subscription, Theme,
     alignment::Horizontal,
@@ -19,7 +17,7 @@ const TEST_CORRECT_WORD: &str = "queer";
 #[derive(Default)]
 pub struct Guess {
     pub current_guess: String,
-    pub previous_guesses: Vec<_>,
+    pub previous_guesses: Vec<Vec<(char, LetterCorrectness)>>,
 }
 
 #[derive(Debug, Clone)]
@@ -29,7 +27,7 @@ pub enum Message {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum LetterCorrectness {
+pub enum LetterCorrectness {
     LetterExact,
     LetterContains,
     LetterBlank,
@@ -79,9 +77,10 @@ impl Guess {
                     }
 
                     if let Ok(guess_correction) = correct_guess(&self.current_guess) {
-                        self.previous_guesses.push(
-                            zip_guess_with_correction(&self.current_guess, guess_correction)
-                        );
+                        self.previous_guesses.push(zip_guess_with_correction(
+                            &self.current_guess,
+                            guess_correction,
+                        ));
                         self.current_guess.clear();
                     }
                 }
@@ -95,8 +94,8 @@ impl Guess {
     pub fn view(&self) -> Element<'_, Message> {
         let mut grid_cells = Vec::<Element<Message>>::with_capacity(GUESS_LETTERS * GUESSES);
         for guess in &self.previous_guesses {
-            for letter in guess.chars() {
-                grid_cells.push(create_grid_cell(letter));
+            for (letter, correctness) in guess {
+                grid_cells.push(create_grid_cell(*letter));
             }
         }
 
@@ -281,5 +280,22 @@ mod tests {
 
         let guess = String::from("easd");
         assert_eq!(correct_guess(&guess), Err(LetterError::MissingLetterErr));
+    }
+
+    #[test]
+    fn test_zip_guess_with_correction() {
+        let guess = String::from("quirk");
+        let correction = correct_guess(&guess).unwrap(); // The test should fail if this panics
+
+        assert_eq!(
+            zip_guess_with_correction(&guess, correction),
+            vec![
+                ('q', LetterCorrectness::LetterExact),
+                ('u', LetterCorrectness::LetterExact),
+                ('i', LetterCorrectness::LetterBlank),
+                ('r', LetterCorrectness::LetterContains),
+                ('k', LetterCorrectness::LetterBlank)
+            ]
+        );
     }
 }
